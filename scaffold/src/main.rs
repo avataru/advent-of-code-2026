@@ -3,7 +3,7 @@ use std::fs;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const LAST_DAY: u8 = 25;
+const LAST_DAY: u8 = 12;
 const SESSION_FILE: &str = ".aoc-session";
 const USER_AGENT: &str = "github.com/avataru/advent-of-code-2026 mihai@zaharie.ro";
 
