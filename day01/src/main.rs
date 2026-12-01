@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::env;
+use std::time::Instant;
 
 #[derive(Debug, PartialEq)]
 enum DataSource {
@@ -7,7 +8,9 @@ enum DataSource {
     Input,
 }
 
-fn count_ids(input: &str) -> HashMap<&str, usize> {
+type Data<'a> = HashMap<&'a str, usize>;
+
+fn parse(input: &str) -> Data<'_> {
     let mut ids = HashMap::new();
 
     for id in input.lines() {
@@ -17,9 +20,7 @@ fn count_ids(input: &str) -> HashMap<&str, usize> {
     ids
 }
 
-fn part1(input: &str) -> i64 {
-    let ids = count_ids(input);
-
+fn part1(ids: &Data) -> i64 {
     let mut sorted: Vec<_> = ids.iter().collect();
     sorted.sort_by(|a, b| b.1.cmp(a.1));
     sorted.truncate(3);
@@ -33,9 +34,7 @@ fn part1(input: &str) -> i64 {
     return product;
 }
 
-fn part2(input: &str) -> i64 {
-    let ids = count_ids(input);
-
+fn part2(ids: &Data) -> i64 {
     let mut sorted: Vec<_> = ids.iter().collect();
     sorted.sort_by(|a, b| a.1.cmp(b.1));
     sorted.truncate(3);
@@ -65,25 +64,40 @@ fn main() {
     }
     .trim_end();
 
-    let result1 = part1(data);
-    let result2 = part2(data);
+    // Timings are only meaningful in release builds: cargo run --release -p day01
+    let start = Instant::now();
+    let parsed = parse(data);
+    let parse_time = start.elapsed();
+
+    let start = Instant::now();
+    let result1 = part1(&parsed);
+    let part1_time = start.elapsed();
+
+    let start = Instant::now();
+    let result2 = part2(&parsed);
+    let part2_time = start.elapsed();
 
     println!("Part 1: {result1}");
     println!("Part 2: {result2}");
+    println!("Parse {parse_time:?} | Part 1 {part1_time:?} | Part 2 {part2_time:?}");
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn sample() -> Data<'static> {
+        parse(include_str!("../sample.txt").trim_end())
+    }
+
     #[test]
     fn part_1_sample() {
-        assert_eq!(part1(include_str!("../sample.txt").trim_end()), 186276);
+        assert_eq!(part1(&sample()), 186276);
     }
 
     #[test]
     fn part_2_sample() {
-        assert_eq!(part2(include_str!("../sample.txt").trim_end()), 193050);
+        assert_eq!(part2(&sample()), 193050);
     }
 
     #[test]

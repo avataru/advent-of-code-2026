@@ -54,4 +54,5 @@ Setup
 cargo fmt
 cargo test -q -p day01
 cargo run -q -p day01
+cargo run --release -p day01
 ```
