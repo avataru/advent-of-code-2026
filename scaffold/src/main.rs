@@ -143,7 +143,10 @@ fn fetch(url: &str, session: &str) -> Result<String, String> {
         .call()
         .map_err(|e| e.to_string())?;
 
-    response.body_mut().read_to_string().map_err(|e| e.to_string())
+    response
+        .body_mut()
+        .read_to_string()
+        .map_err(|e| e.to_string())
 }
 
 /// The sample is (almost always) the first `<pre><code>` block on the puzzle page.
@@ -235,7 +238,10 @@ mod tests {
     #[test]
     fn html_entities_are_decoded() {
         let page = "<pre><code>x &lt; y &gt; z &amp; &quot;q&quot; &#39;s&#39;\n</code></pre>";
-        assert_eq!(extract_sample(page), Some("x < y > z & \"q\" 's'\n".to_string()));
+        assert_eq!(
+            extract_sample(page),
+            Some("x < y > z & \"q\" 's'\n".to_string())
+        );
     }
 
     #[test]
@@ -348,9 +354,6 @@ mod tests {
 
     #[test]
     fn day_url_is_built() {
-        assert_eq!(
-            day_url(123),
-            "https://adventofcode.com/2026/day/123"
-        );
+        assert_eq!(day_url(123), "https://adventofcode.com/2026/day/123");
     }
 }
