@@ -1,0 +1,5 @@
+target/
+input.txt
+sample.txt
+.aoc-session
+!day00/*.txt
