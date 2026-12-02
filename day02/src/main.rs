@@ -9,6 +9,7 @@ enum DataSource {
 }
 
 const WAYPOINTS: &str = "roygbv";
+const START: i64 = 0;
 
 /// The puzzle input after parsing. Change this to whatever suits the day, e.g.
 /// `Vec<i64>` or a grid `Vec<Vec<char>>`. If nothing in it borrows from the
@@ -22,12 +23,12 @@ fn parse(input: &str) -> Data<'_> {
 
 fn part1(data: &str) -> i64 {
     let mut total = 0;
-    let mut previous_steps = 0;
+    let mut previous = START;
 
     for instruction in data.chars() {
-        let current_steps = position(instruction);
-        total += distance(previous_steps, current_steps);
-        previous_steps = current_steps;
+        let current = position(instruction);
+        total += distance(previous, current);
+        previous = current;
     }
 
     total
@@ -35,7 +36,7 @@ fn part1(data: &str) -> i64 {
 
 fn part2(data: &str) -> i64 {
     let mut instructions: Vec<char> = data.chars().collect();
-    instructions.sort_by_key(|&c| Reverse(distance(0, position(c))));
+    instructions.sort_by_key(|&c| Reverse(distance(START, position(c))));
     let rearranged: String = instructions.into_iter().collect();
     part1(&rearranged)
 }
@@ -56,7 +57,7 @@ fn distance(from: i64, to: i64) -> i64 {
 }
 
 fn position(c: char) -> i64 {
-    WAYPOINTS.find(c).unwrap() as i64
+    WAYPOINTS.find(c).expect("not a waypoint colour") as i64
 }
 
 fn main() {
