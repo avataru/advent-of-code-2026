@@ -48,14 +48,9 @@ fn check_position(data: &Data, r: usize, c: usize) -> bool {
 }
 
 fn count_squares(data: &Data, alignment: Alignment) -> i64 {
-    let mut squares = 0;
-    let grid_size = data.len();
-
-    for size in 1..grid_size {
-        squares += count_by_size(data, size, alignment);
-    }
-
-    squares
+    (1..data.len())
+        .map(|size| count_by_size(data, size, alignment))
+        .sum()
 }
 
 /// All the preparation both parts share, done once.
