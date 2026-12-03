@@ -13,29 +13,40 @@ enum Alignment {
     Rotated,
 }
 
-/// The puzzle input after parsing: rows of bytes, b'#' for a tree.
-type Data<'a> = Vec<&'a [u8]>;
+/// The puzzle input after parsing.
+struct Data<'a> {
+    /// Rows of bytes, `b'#'` for a tree.
+    grid: Vec<&'a [u8]>,
+    /// The `(row, column)` of every tree, in reading order.
+    trees: Vec<(i64, i64)>,
+}
 
-fn count_by_size(data: &Data, size: usize, alignment: Alignment) -> i64 {
+/// Whether there is a tree at `(r, c)`. Positions outside the grid have none.
+fn is_tree(data: &Data, r: i64, c: i64) -> bool {
+    let size = data.grid.len() as i64;
+    (0..size).contains(&r) && (0..size).contains(&c) && data.grid[r as usize][c as usize] == b'#'
+}
+
+/// Counts squares by taking each pair of trees as one edge of a square and
+/// checking the other two corners.
+fn count_squares(data: &Data, alignment: Alignment) -> i64 {
     let mut squares = 0;
-    let grid_size = data.len();
-    let max_position = grid_size - size;
 
-    let tilts = match alignment {
-        Alignment::Aligned => 1,
-        Alignment::Rotated => size,
-    };
+    for (i, &(r1, c1)) in data.trees.iter().enumerate() {
+        for &(r2, c2) in &data.trees[i + 1..] {
+            let (dr, dc) = (r2 - r1, c2 - c1);
 
-    for r in 0..max_position {
-        for c in 0..max_position {
-            for t in 0..tilts {
-                if check_position(data, r, c + t)
-                    && check_position(data, r + t, c + size)
-                    && check_position(data, r + size - t, c)
-                    && check_position(data, r + size, c + size - t)
-                {
-                    squares += 1;
-                }
+            // Of a square's four edges, walked round it, exactly one points
+            // right and level-or-down. Taking only that one counts each
+            // square once.
+            let counted_edge = match alignment {
+                Alignment::Aligned => dc > 0 && dr == 0,
+                Alignment::Rotated => dc > 0 && dr >= 0,
+            };
+
+            // The edge (dr, dc) turned by 90 degrees leads to the other two corners.
+            if counted_edge && is_tree(data, r1 + dc, c1 - dr) && is_tree(data, r2 + dc, c2 - dr) {
+                squares += 1;
             }
         }
     }
@@ -43,22 +54,21 @@ fn count_by_size(data: &Data, size: usize, alignment: Alignment) -> i64 {
     squares
 }
 
-fn check_position(data: &Data, r: usize, c: usize) -> bool {
-    data[r][c] == b'#'
-}
-
-fn count_squares(data: &Data, alignment: Alignment) -> i64 {
-    (1..data.len())
-        .map(|size| count_by_size(data, size, alignment))
-        .sum()
-}
-
 /// All the preparation both parts share, done once.
 fn parse(input: &str) -> Data<'_> {
-    let data: Data = input.lines().map(str::as_bytes).collect();
-    debug_assert!(data.iter().all(|row| row.len() == data.len()));
+    let grid: Vec<&[u8]> = input.lines().map(str::as_bytes).collect();
+    debug_assert!(grid.iter().all(|row| row.len() == grid.len()));
 
-    data
+    let mut trees = Vec::new();
+    for (r, row) in grid.iter().enumerate() {
+        for (c, &cell) in row.iter().enumerate() {
+            if cell == b'#' {
+                trees.push((r as i64, c as i64));
+            }
+        }
+    }
+
+    Data { grid, trees }
 }
 
 fn part1(data: &Data) -> i64 {
