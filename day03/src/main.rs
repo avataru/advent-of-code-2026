@@ -7,60 +7,32 @@ enum DataSource {
     Input,
 }
 
-/// The puzzle input after parsing. Change this to whatever suits the day, e.g.
-/// `Vec<i64>` or a grid `Vec<Vec<char>>`. If nothing in it borrows from the
-/// input text (no `&str` inside), drop the lifetime: `type Data = Vec<i64>;`
+#[derive(Clone, Copy)]
+enum Alignment {
+    Aligned,
+    Rotated,
+}
+
+/// The puzzle input after parsing: rows of bytes, b'#' for a tree.
 type Data<'a> = Vec<&'a [u8]>;
 
-/// All the preparation both parts share, done once.
-fn parse(input: &str) -> Data<'_> {
-    input.lines().map(str::as_bytes).collect()
-}
-
-fn part1(data: &Data) -> i64 {
-    debug_assert!(data.iter().all(|row| row.len() == data.len()));
-    let mut squares = 0;
-    let grid_size = data.len();
-
-    for size in 1..grid_size {
-        squares += find_aligned_size(data, size);
-    }
-
-    squares
-}
-
-fn find_aligned_size(data: &Data, size: usize) -> i64 {
+fn count_by_size(data: &Data, size: usize, alignment: Alignment) -> i64 {
     let mut squares = 0;
     let grid_size = data.len();
     let max_position = grid_size - size;
 
-    for r in 0..max_position {
-        for c in 0..max_position {
-            if check_position(data, r, c)
-                && check_position(data, r, c + size)
-                && check_position(data, r + size, c)
-                && check_position(data, r + size, c + size)
-            {
-                squares += 1;
-            }
-        }
-    }
-
-    squares
-}
-
-fn find_size(data: &Data, size: usize) -> i64 {
-    let mut squares = 0;
-    let grid_size = data.len();
-    let max_position = grid_size - size;
+    let tilts = match alignment {
+        Alignment::Aligned => 1,
+        Alignment::Rotated => size,
+    };
 
     for r in 0..max_position {
         for c in 0..max_position {
-            for m in 0..size {
-                if check_position(data, r, c + m)
-                    && check_position(data, r + m, c + size)
-                    && check_position(data, r + size - m, c)
-                    && check_position(data, r + size, c + size - m)
+            for t in 0..tilts {
+                if check_position(data, r, c + t)
+                    && check_position(data, r + t, c + size)
+                    && check_position(data, r + size - t, c)
+                    && check_position(data, r + size, c + size - t)
                 {
                     squares += 1;
                 }
@@ -75,16 +47,31 @@ fn check_position(data: &Data, r: usize, c: usize) -> bool {
     data[r][c] == b'#'
 }
 
-fn part2(data: &Data) -> i64 {
-    debug_assert!(data.iter().all(|row| row.len() == data.len()));
+fn count_squares(data: &Data, alignment: Alignment) -> i64 {
     let mut squares = 0;
     let grid_size = data.len();
 
     for size in 1..grid_size {
-        squares += find_size(data, size);
+        squares += count_by_size(data, size, alignment);
     }
 
     squares
+}
+
+/// All the preparation both parts share, done once.
+fn parse(input: &str) -> Data<'_> {
+    let data: Data = input.lines().map(str::as_bytes).collect();
+    debug_assert!(data.iter().all(|row| row.len() == data.len()));
+
+    data
+}
+
+fn part1(data: &Data) -> i64 {
+    count_squares(data, Alignment::Aligned)
+}
+
+fn part2(data: &Data) -> i64 {
+    count_squares(data, Alignment::Rotated)
 }
 
 fn parse_input_source(arg: Option<&str>) -> DataSource {
