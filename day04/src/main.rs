@@ -17,34 +17,27 @@ fn parse(input: &str) -> Data<'_> {
     input.lines().collect()
 }
 
-fn instructions(barcode: &str) -> i64 {
+fn least_instructions(barcode: &str) -> i64 {
     let bytes = barcode.as_bytes();
-    for k in 1..=bytes.len() {
-        if fits(bytes, k) {
-            return k as i64;
-        }
-    }
-    0
+    (1..=bytes.len())
+        .find(|&k| fits(bytes, k))
+        .map_or(0, |k| k as i64)
 }
 
 fn fits(bytes: &[u8], k: usize) -> bool {
     let mut chunks = bytes.chunks(k);
     let Some(first) = chunks.next() else {
-        return true; // empty barcode
+        return true;                                // empty barcode
     };
     let mut template = first.to_vec();
 
     for chunk in chunks {
         for (slot, &c) in template.iter_mut().zip(chunk) {
-            if c == b'?' {
-                continue;
-            }
-
-            // from here c is a real color
-            if *slot == b'?' {
-                *slot = c;
-            } else if *slot != c {
-                return false;
+            match (*slot, c) {
+                (_, b'?') => {}                     // unreadable: decides nothing
+                (b'?', _) => *slot = c,             // fill in
+                (s, c) if s != c => return false,
+                _ => {}                             // same color
             }
         }
     }
@@ -52,11 +45,11 @@ fn fits(bytes: &[u8], k: usize) -> bool {
 }
 
 fn part1(data: &Data) -> i64 {
-    data.iter().map(|barcode| instructions(barcode)).sum()
+    data.iter().map(|barcode| least_instructions(barcode)).sum()
 }
 
 fn part2(data: &Data) -> i64 {
-    instructions(&data.concat())
+    least_instructions(&data.concat())
 }
 
 fn parse_input_source(arg: Option<&str>) -> DataSource {
@@ -103,32 +96,32 @@ mod tests {
 
     #[test]
     fn part_1_sample_1() {
-        assert_eq!(instructions("rgbrgbrgbr"), 3);
+        assert_eq!(least_instructions("rgbrgbrgbr"), 3);
     }
 
     #[test]
     fn part_1_sample_2() {
-        assert_eq!(instructions("?rv"), 2);
+        assert_eq!(least_instructions("?rv"), 2);
     }
 
     #[test]
     fn part_1_sample_3() {
-        assert_eq!(instructions("o??v???y"), 5);
+        assert_eq!(least_instructions("o??v???y"), 5);
     }
 
     #[test]
     fn part_1_sample_4() {
-        assert_eq!(instructions("??bg?v??"), 4);
+        assert_eq!(least_instructions("??bg?v??"), 4);
     }
 
     #[test]
     fn part_1_sample_5() {
-        assert_eq!(instructions("??b?????"), 1);
+        assert_eq!(least_instructions("??b?????"), 1);
     }
 
     #[test]
     fn part_1_sample_6() {
-        assert_eq!(instructions("???"), 1);
+        assert_eq!(least_instructions("???"), 1);
     }
 
     #[test]

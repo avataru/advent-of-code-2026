@@ -27,7 +27,7 @@ fn part2(data: &Data) -> i64 {
 
 fn parse_input_source(arg: Option<&str>) -> DataSource {
     match arg {
-        Some("s") | Some("sample") => DataSource::Sample,
+        Some("s" | "sample") => DataSource::Sample,
         _ => DataSource::Input,
     }
 }
