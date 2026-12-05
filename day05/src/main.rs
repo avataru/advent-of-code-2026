@@ -1,7 +1,8 @@
-use itertools::Itertools;
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::env;
 use std::time::Instant;
+
+const MAX_DISPLAY: i64 = 9999;
 
 #[derive(Debug, PartialEq)]
 enum DataSource {
@@ -29,14 +30,15 @@ fn parse(input: &str) -> Data {
     input.split_whitespace().map(parse_button).collect()
 }
 
+#[allow(clippy::iter_nth_zero)]
 fn parse_button(label: &str) -> Button {
     let label = label.trim_matches(['[', ']']);
     match label {
         "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" => {
             Button::Append(label.parse::<i64>().unwrap())
         }
-        _ if label.starts_with('*') => Button::Multiply(label[1..2].parse::<i64>().unwrap()),
-        _ if label.starts_with('/') => Button::Divide(label[1..2].parse::<i64>().unwrap()),
+        _ if label.starts_with('*') => Button::Multiply(label[1..2].parse().unwrap()),
+        _ if label.starts_with('/') => Button::Divide(label[1..2].parse().unwrap()),
         _ if label.contains("->") => Button::Replace {
             from: label.chars().nth(0).unwrap(),
             to: label.chars().nth(3).unwrap(),
@@ -62,50 +64,38 @@ fn push_button(display: i64, button: &Button) -> i64 {
     }
 }
 
-fn sequences(buttons: &Data, k: usize) -> Vec<Vec<&Button>> {
-    (0..k)
-        .map(|_| buttons.iter())
-        .multi_cartesian_product()
-        .collect()
+/// Sum of every distinct value reachable from 0 in at most `max_presses`
+/// presses, where a press that would go above `max_display` does nothing.
+fn reachable_sum(data: &Data, max_presses: usize, max_display: i64) -> i64 {
+    let mut seen = HashSet::from([0]);
+    // Breadth-first: values leave the queue in order of press count, so each
+    // value is first seen with the fewest presses that reach it. A stack
+    // (depth-first) could first see a value on its last allowed press and then
+    // never explore it from an earlier, cheaper path.
+    let mut queue = VecDeque::from([(0, 0)]);
+
+    while let Some((display, presses)) = queue.pop_front() {
+        if presses == max_presses {
+            continue;
+        }
+        for button in data {
+            let next = push_button(display, button);
+            // `insert` returns true only for a value not seen before.
+            if next <= max_display && seen.insert(next) {
+                queue.push_back((next, presses + 1));
+            }
+        }
+    }
+
+    seen.iter().sum()
 }
 
 fn part1(data: &Data) -> i64 {
-    let mut results = HashSet::from([0]);
-
-    for k in 1..4 {
-        for sequence in sequences(data, k) {
-            let mut display = 0;
-            for button in sequence {
-                display = push_button(display, button);
-            }
-            results.insert(display);
-        }
-    }
-
-    results.iter().sum()
+    reachable_sum(data, 3, i64::MAX)
 }
 
 fn part2(data: &Data) -> i64 {
-    let mut results = HashSet::from([0]);
-    let mut checked = HashSet::new();
-
-    while results.len() > checked.len() {
-        let mut new_results: Vec<i64> = vec![];
-        for display in &results {
-            if !checked.contains(display) {
-                for button in data {
-                    let updated_display = push_button(*display, button);
-                    if updated_display <= 9999 {
-                        new_results.push(updated_display);
-                    }
-                }
-                checked.insert(*display);
-            }
-        }
-        results.extend(new_results);
-    }
-
-    results.iter().sum()
+    reachable_sum(data, usize::MAX, MAX_DISPLAY)
 }
 
 fn parse_input_source(arg: Option<&str>) -> DataSource {
