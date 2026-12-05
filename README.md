@@ -4,7 +4,7 @@ These are my [Advent of Code 2026][aoc] solutions. There might be much better so
 
 Since Rust has been popular this year I decided I could use AoC as an opportunity to learn it. I use Claude as a tutor: it reviews my code and explains Rust concepts, and it helped build the tooling (some parts of the scaffolder and the day template), but the puzzle solutions are mine. See [CLAUDE.md](CLAUDE.md) for the rules it follows.
 
-![Days Completed](https://img.shields.io/badge/days%20completed-4-red?style=for-the-badge) ![Stars](https://img.shields.io/badge/stars%20⭐-8-yellow?style=for-the-badge)
+![Days Completed](https://img.shields.io/badge/days%20completed-5-red?style=for-the-badge) ![Stars](https://img.shields.io/badge/stars%20⭐-10-yellow?style=for-the-badge)
 
 [aoc]: https://adventofcode.com/2026
 
