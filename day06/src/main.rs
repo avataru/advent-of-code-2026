@@ -18,9 +18,7 @@ enum DataSource {
     Input,
 }
 
-/// The puzzle input after parsing. Change this to whatever suits the day, e.g.
-/// `Vec<i64>` or a grid `Vec<Vec<char>>`. If nothing in it borrows from the
-/// input text (no `&str` inside), drop the lifetime: `type Data = Vec<i64>;`
+/// Light ID → IDs of the lights it is directly wired to (both directions).
 type Data = HashMap<i64, Vec<i64>>;
 
 /// All the preparation both parts share, done once.
@@ -37,10 +35,11 @@ fn parse(input: &str) -> Data {
     map
 }
 
-/// BFS
+/// Hop distance (BFS) from `start` to every light at most `depth` hops away.
+/// Lights further away are not in the result.
 fn distances(data: &Data, start: i64, depth: usize) -> Distances {
     let mut visited = HashMap::from([(start, 0)]);
-    let mut queue: VecDeque<(i64, usize)> = VecDeque::from([(start, 0)]);
+    let mut queue = VecDeque::from([(start, 0)]);
 
     while let Some((node, distance)) = queue.pop_front() {
         if distance < depth {
@@ -58,6 +57,12 @@ fn distances(data: &Data, start: i64, depth: usize) -> Distances {
 
 fn corner_distances(data: &Data, depth: usize) -> (Distances, Distances) {
     let grid_side = data.len().isqrt();
+    assert_eq!(
+        grid_side * grid_side,
+        data.len(),
+        "lights don't form a square grid"
+    );
+
     let first_corner_id = data
         .iter()
         .find(|(_, connections)| connections.len() == 2)
@@ -75,9 +80,9 @@ fn corner_distances(data: &Data, depth: usize) -> (Distances, Distances) {
     (from_first_corner, from_second_corner)
 }
 
-fn grid_position(id: i64, grid_side: usize, map_a: &Distances, map_b: &Distances) -> Pos {
-    let distance_a = map_a[&id] as i64;
-    let distance_b = map_b[&id] as i64;
+fn grid_position(id: i64, grid_side: usize, from_a: &Distances, from_b: &Distances) -> Pos {
+    let distance_a = from_a[&id] as i64;
+    let distance_b = from_b[&id] as i64;
 
     let row = (distance_a + distance_b - grid_side as i64 + 1) / 2;
     let col = distance_a - row;
@@ -114,6 +119,7 @@ fn part2(data: &Data, anchors: &[(i64, Pos); 3], target: i64) -> Pos {
     let dc3 = grid_3.1 - grid_1.1;
 
     let d = dr2 * dc3 - dr3 * dc2;
+    assert_ne!(d, 0, "anchors lie on one line in the grid");
 
     let dx2 = plane_2.0 - plane_1.0;
     let dy2 = plane_2.1 - plane_1.1;
@@ -128,8 +134,14 @@ fn part2(data: &Data, anchors: &[(i64, Pos); 3], target: i64) -> Pos {
     let drt = grid_t.0 - grid_1.0;
     let dct = grid_t.1 - grid_1.1;
 
-    let x = plane_1.0 + (drt * ux_d + dct * vx_d) / d;
-    let y = plane_1.1 + (drt * uy_d + dct * vy_d) / d;
+    // Divide only once, at the end, so the result stays exact.
+    let x_d = drt * ux_d + dct * vx_d;
+    let y_d = drt * uy_d + dct * vy_d;
+    debug_assert_eq!(x_d % d, 0, "x is not a whole number");
+    debug_assert_eq!(y_d % d, 0, "y is not a whole number");
+
+    let x = plane_1.0 + x_d / d;
+    let y = plane_1.1 + y_d / d;
 
     (x, y)
 }
@@ -203,6 +215,17 @@ mod tests {
             part2(&sample(), &SAMPLE_ANCHORS, SAMPLE_TARGET_ID),
             (12, 22)
         );
+    }
+
+    /// Same 5x5 grid as `part_1_5_by_5_grid`, but placed on the plane tilted:
+    /// one row down moves by (2, 1), one column right by (-1, 2), and the
+    /// top-left light `412` sits at (100, 50). Unlike the puzzle's sample, the
+    /// step vectors are not axis-aligned and the determinant is not ±1, so
+    /// this covers the general case the real input needs.
+    #[test]
+    fn part_2_5_by_5_tilted_grid() {
+        let anchors = [(58, (102, 51)), (61, (101, 58)), (830, (106, 58))];
+        assert_eq!(part2(&sample_5x5(), &anchors, 694), (104, 62));
     }
 
     #[test]
