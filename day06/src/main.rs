@@ -4,6 +4,7 @@ use std::env;
 use std::time::Instant;
 
 type Pos = (i64, i64);
+type Distances = HashMap<i64, usize>;
 
 const TARGET_ID: i64 = 2026;
 const ANCHORS: [(i64, Pos); 3] = [(1, (47, 30)), (2, (29, 59)), (3, (56, 35))];
@@ -37,7 +38,7 @@ fn parse(input: &str) -> Data {
 }
 
 /// BFS
-fn distances(data: &Data, start: i64, depth: usize) -> HashMap<i64, usize> {
+fn distances(data: &Data, start: i64, depth: usize) -> Distances {
     let mut visited = HashMap::from([(start, 0)]);
     let mut queue: VecDeque<(i64, usize)> = VecDeque::from([(start, 0)]);
 
@@ -55,21 +56,38 @@ fn distances(data: &Data, start: i64, depth: usize) -> HashMap<i64, usize> {
     visited
 }
 
-fn part1(data: &Data) -> i64 {
+fn corner_distances(data: &Data, depth: usize) -> (Distances, Distances) {
+    let grid_side = data.len().isqrt();
     let first_corner_id = data
         .iter()
         .find(|(_, connections)| connections.len() == 2)
         .map(|(&id, _)| id)
         .expect("No corner found");
-    let grid_side = data.len().isqrt();
-    let from_first_corner = distances(data, first_corner_id, grid_side - 1);
+    let from_first_corner = distances(data, first_corner_id, depth);
 
     let second_corner_id = from_first_corner
         .iter()
         .find(|&(&id, &distance)| distance == grid_side - 1 && data[&id].len() == 2)
         .map(|(&id, _)| id)
-        .expect("No corner found");
-    let from_second_corner = distances(data, second_corner_id, grid_side - 1);
+        .expect("No adjacent corner found");
+    let from_second_corner = distances(data, second_corner_id, depth);
+
+    (from_first_corner, from_second_corner)
+}
+
+fn grid_position(id: i64, grid_side: usize, map_a: &Distances, map_b: &Distances) -> Pos {
+    let distance_a = map_a[&id] as i64;
+    let distance_b = map_b[&id] as i64;
+
+    let row = (distance_a + distance_b - grid_side as i64 + 1) / 2;
+    let col = distance_a - row;
+
+    (row, col)
+}
+
+fn part1(data: &Data) -> i64 {
+    let grid_side = data.len().isqrt();
+    let (from_first_corner, from_second_corner) = corner_distances(data, grid_side - 1);
 
     from_second_corner
         .iter()
@@ -80,38 +98,9 @@ fn part1(data: &Data) -> i64 {
         .expect("No middle light found")
 }
 
-fn grid_position(
-    id: i64,
-    grid_side: usize,
-    map_a: &HashMap<i64, usize>,
-    map_b: &HashMap<i64, usize>,
-) -> Pos {
-    let distance_a = map_a[&id] as i64;
-    let distance_b = map_b[&id] as i64;
-
-    let row = (distance_a + distance_b - grid_side as i64 + 1) / 2;
-    let col = distance_a - row;
-
-    (row, col)
-}
-
 fn part2(data: &Data, anchors: &[(i64, Pos); 3], target: i64) -> Pos {
-    let first_corner_id = data
-        .iter()
-        .find(|(_, connections)| connections.len() == 2)
-        .map(|(&id, _)| id)
-        .expect("No corner found");
     let grid_side = data.len().isqrt();
-
-    let depth = 2 * (grid_side - 1);
-    let from_first_corner = distances(data, first_corner_id, depth);
-
-    let second_corner_id = from_first_corner
-        .iter()
-        .find(|&(&id, &distance)| distance == grid_side - 1 && data[&id].len() == 2)
-        .map(|(&id, _)| id)
-        .expect("No corner found");
-    let from_second_corner = distances(data, second_corner_id, depth);
+    let (from_first_corner, from_second_corner) = corner_distances(data, 2 * (grid_side - 1));
 
     let [(id_1, plane_1), (id_2, plane_2), (id_3, plane_3)] = *anchors;
     let grid_1 = grid_position(id_1, grid_side, &from_first_corner, &from_second_corner);
